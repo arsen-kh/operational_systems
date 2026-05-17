@@ -1,0 +1,5 @@
+# Зависимости проекта «SysAdmin Panel»
+# Устанавливать на Windows:  pip install -r requirements.txt
+
+PyQt5>=5.15
+pywin32>=306

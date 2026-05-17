@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+*.dll
+*.obj
+*.exp
+*.lib
+*.o
+.venv/
+venv/
+*.log
