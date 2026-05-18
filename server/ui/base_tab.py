@@ -3,7 +3,7 @@
 Каждая вкладка получает ссылку на сетевое ядро сервера (`server`), через которое
 отправляет команды активному клиенту-агенту. На раннем этапе server может быть None.
 """
-from PyQt5.QtWidgets import QWidget, QVBoxLayout, QLabel
+from PyQt5.QtWidgets import QWidget, QVBoxLayout, QLabel, QMessageBox
 
 
 class BaseTab(QWidget):
@@ -22,3 +22,14 @@ class BaseTab(QWidget):
         label.setStyleSheet("color: #888; font-size: 14px;")
         layout.addWidget(label)
         layout.addStretch(1)
+
+    def request(self, cmd, **payload):
+        """Отправить команду активному агенту и дождаться ответа.
+
+        Возвращает словарь-ответ либо None, если агент не подключён.
+        """
+        if self.server is None or not self.server.has_client():
+            QMessageBox.information(self, "Нет клиента",
+                                    "Агент не подключён — команду отправить некому.")
+            return None
+        return self.server.request(dict(cmd=cmd, **payload))
