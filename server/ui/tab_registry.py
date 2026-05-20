@@ -57,7 +57,10 @@ class RegistryTab(BaseTab):
         self.btn_set = QPushButton("Записать значение")
         self.btn_del_val = QPushButton("Удалить значение")
         self.btn_del_key = QPushButton("Удалить ключ")
-        for b in (self.btn_refresh, self.btn_create, self.btn_set, self.btn_del_val, self.btn_del_key):
+        self.btn_protect = QPushButton("Защитить / снять защиту ключа")
+        self.btn_wallpaper = QPushButton("Сменить обои рабочего стола…")
+        for b in (self.btn_refresh, self.btn_create, self.btn_set, self.btn_del_val,
+                  self.btn_del_key, self.btn_protect, self.btn_wallpaper):
             obox.addWidget(b)
         right.addWidget(ops)
         root.addLayout(right, 1)
@@ -67,6 +70,10 @@ class RegistryTab(BaseTab):
         self.btn_set.clicked.connect(self.on_set)
         self.btn_del_val.clicked.connect(self.on_del_value)
         self.btn_del_key.clicked.connect(self.on_del_key)
+        self.btn_protect.clicked.connect(self.on_protect)
+        self.btn_wallpaper.clicked.connect(self.on_wallpaper)
+        # пути, для которых защита включена локально в UI (для переключения)
+        self._protected = set()
 
     # ------- навигация по дереву -------
     def current_path(self):
@@ -164,5 +171,32 @@ class RegistryTab(BaseTab):
             item = self.tree.currentItem()
             parent = item.parent()
             (parent or self.tree.invisibleRootItem()).removeChild(item)
+        elif resp:
+            QMessageBox.warning(self, "Реестр", resp.get("error", "Ошибка"))
+
+    def on_protect(self):
+        path = self.current_path()
+        if not path:
+            return
+        on = path not in self._protected  # переключаем состояние
+        resp = self.request("reg.protect", path=path, on=on)
+        if resp and resp.get("ok"):
+            if on:
+                self._protected.add(path)
+            else:
+                self._protected.discard(path)
+            state = "защищён" if on else "разблокирован"
+            QMessageBox.information(self, "Реестр", f"Ключ {state}:\n{path}")
+        elif resp:
+            QMessageBox.warning(self, "Реестр", resp.get("error", "Ошибка"))
+
+    def on_wallpaper(self):
+        image, ok = QInputDialog.getText(
+            self, "Смена обоев", r"Путь к картинке на целевом ПК (например C:\img\bg.jpg):")
+        if not (ok and image):
+            return
+        resp = self.request("reg.wallpaper", path=image)
+        if resp and resp.get("ok"):
+            QMessageBox.information(self, "Реестр", "Обои изменены.")
         elif resp:
             QMessageBox.warning(self, "Реестр", resp.get("error", "Ошибка"))

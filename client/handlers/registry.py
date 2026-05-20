@@ -4,12 +4,22 @@
 удаление значения и ключа. Путь приходит в виде "HKEY_CURRENT_USER\\Software\\..." —
 выбор ключей делается в дереве на сервере, агент лишь исполняет.
 """
+import ctypes
+
 try:
     import winreg
     _HAS_WINREG = True
 except ImportError:  # не-Windows
     winreg = None
     _HAS_WINREG = False
+
+# защищённые ключи: их изменение/удаление агент блокирует (функция защиты из ТЗ)
+_PROTECTED = set()
+
+
+def _is_protected(path: str) -> bool:
+    p = path.rstrip("\\").upper()
+    return any(p == x or p.startswith(x + "\\") for x in _PROTECTED)
 
 
 # корневые разделы реестра
@@ -76,6 +86,8 @@ def set_value(path: str, name: str, data: str) -> dict:
     """Записать строковое значение `name` = `data` в ключ `path`."""
     if not _HAS_WINREG:
         return {"ok": False, "error": "Реестр доступен только на Windows."}
+    if _is_protected(path):
+        return {"ok": False, "error": "Ключ защищён от изменений."}
     try:
         root, sub = _split(path)
         with winreg.OpenKey(root, sub, 0, winreg.KEY_SET_VALUE) as key:
@@ -89,6 +101,8 @@ def delete_value(path: str, name: str) -> dict:
     """Удалить значение `name` из ключа `path`."""
     if not _HAS_WINREG:
         return {"ok": False, "error": "Реестр доступен только на Windows."}
+    if _is_protected(path):
+        return {"ok": False, "error": "Ключ защищён от изменений."}
     try:
         root, sub = _split(path)
         with winreg.OpenKey(root, sub, 0, winreg.KEY_SET_VALUE) as key:
@@ -102,9 +116,47 @@ def delete_key(path: str) -> dict:
     """Удалить (пустой) ключ `path`."""
     if not _HAS_WINREG:
         return {"ok": False, "error": "Реестр доступен только на Windows."}
+    if _is_protected(path):
+        return {"ok": False, "error": "Ключ защищён от изменений."}
     try:
         root, sub = _split(path)
         winreg.DeleteKey(root, sub)
+        return {"ok": True}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": str(exc)}
+
+
+# --- дополнительно: защита ключа и смена обоев рабочего стола ---
+
+def protect_key(path: str, on: bool = True) -> dict:
+    """Включить/снять защиту ключа от изменения и удаления."""
+    key = path.rstrip("\\").upper()
+    if on:
+        _PROTECTED.add(key)
+    else:
+        _PROTECTED.discard(key)
+    return {"ok": True, "protected": on}
+
+
+# флаги SystemParametersInfo для смены обоев
+SPI_SETDESKWALLPAPER = 0x0014
+SPIF_UPDATEINIFILE = 0x01
+SPIF_SENDCHANGE = 0x02
+
+
+def set_wallpaper(image_path: str) -> dict:
+    """Сменить обои рабочего стола: записать путь в реестр и применить через WinAPI."""
+    if not _HAS_WINREG:
+        return {"ok": False, "error": "Доступно только на Windows."}
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Control Panel\Desktop",
+                            0, winreg.KEY_SET_VALUE) as key:
+            winreg.SetValueEx(key, "Wallpaper", 0, winreg.REG_SZ, image_path)
+        ok = ctypes.windll.user32.SystemParametersInfoW(
+            SPI_SETDESKWALLPAPER, 0, image_path,
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)
+        if not ok:
+            return {"ok": False, "error": "SystemParametersInfo вернул ошибку."}
         return {"ok": True}
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "error": str(exc)}
