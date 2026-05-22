@@ -57,6 +57,15 @@ class WindowsTab(BaseTab):
         rbox.addWidget(self.title_edit); rbox.addWidget(self.rename_btn)
         right.addWidget(rename_box)
 
+        virus_box = QGroupBox("Шутка администратора: «Вирус»")
+        vbox = QHBoxLayout(virus_box)
+        self.virus_on = QPushButton("Запустить «убегающее» окно")
+        self.virus_off = QPushButton("Остановить")
+        self.virus_on.clicked.connect(lambda: self._virus(True))
+        self.virus_off.clicked.connect(lambda: self._virus(False))
+        vbox.addWidget(self.virus_on); vbox.addWidget(self.virus_off)
+        right.addWidget(virus_box)
+
         right.addStretch(1)
         root.addLayout(right, 1)
 
@@ -97,3 +106,9 @@ class WindowsTab(BaseTab):
         title = self.title_edit.text()
         self.request("win.rename", hwnd=hwnd, title=title)
         self.on_refresh()
+
+    def _virus(self, on):
+        hwnd = self.current_hwnd()
+        if hwnd is None:
+            return
+        self.request("win.virus_start" if on else "win.virus_stop", hwnd=hwnd)
