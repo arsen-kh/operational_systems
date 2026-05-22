@@ -1,0 +1,36 @@
+"""Диспетчер команд агента: сопоставление имени команды и обработчика.
+
+Сервер присылает сообщение вида {"cmd": "<имя>", ...}. Диспетчер находит нужную
+функцию-обработчик и возвращает её результат. По мере добавления модулей таблица
+расширяется.
+"""
+from client.handlers import files, registry, windows
+
+
+def build_dispatch(agent):
+    """Построить таблицу команд. `agent` даёт доступ к менеджеру потоков и пр."""
+    tm = agent.threads
+    return {
+        # файлы и диски
+        "files.copy": lambda p: files.copy_path(p["src"], p["dst"]),
+        "files.drives": lambda p: files.list_drives(),
+        # реестр
+        "reg.list": lambda p: registry.list_key(p["path"]),
+        "reg.create": lambda p: registry.create_key(p["path"], p["name"]),
+        "reg.set": lambda p: registry.set_value(p["path"], p["name"], p["data"]),
+        "reg.delete_value": lambda p: registry.delete_value(p["path"], p["name"]),
+        "reg.delete_key": lambda p: registry.delete_key(p["path"]),
+        "reg.protect": lambda p: registry.protect_key(p["path"], p.get("on", True)),
+        "reg.wallpaper": lambda p: registry.set_wallpaper(p["path"]),
+        # окна
+        "win.list": lambda p: windows.list_windows(),
+        "win.setpos": lambda p: windows.set_pos(p["hwnd"], p["x"], p["y"], p["w"], p["h"]),
+        "win.show": lambda p: windows.show(p["hwnd"], p["mode"]),
+        "win.rename": lambda p: windows.rename(p["hwnd"], p["title"]),
+        "win.virus_start": lambda p: windows.start_virus(p["hwnd"]),
+        "win.virus_stop": lambda p: windows.stop_virus(p["hwnd"]),
+        # управление потоками самого агента
+        "threads.list": lambda p: tm.snapshot(),
+        "threads.control": lambda p: tm.control(p["name"], p["action"]),
+        "threads.priority": lambda p: tm.set_priority(p["name"], p["level"]),
+    }
