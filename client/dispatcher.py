@@ -4,7 +4,7 @@
 функцию-обработчик и возвращает её результат. По мере добавления модулей таблица
 расширяется.
 """
-from client.handlers import files, registry, windows, processes
+from client.handlers import files, registry, windows, processes, plugins
 
 
 def build_dispatch(agent):
@@ -31,6 +31,10 @@ def build_dispatch(agent):
         "win.rename": lambda p: windows.rename(p["hwnd"], p["title"]),
         "win.virus_start": lambda p: windows.start_virus(p["hwnd"]),
         "win.virus_stop": lambda p: windows.stop_virus(p["hwnd"]),
+        # плагины (DLL)
+        "dll.load": lambda p: plugins.load(p["path"]),
+        "dll.unload": lambda p: plugins.unload(p["path"]),
+        "dll.compute": lambda p: plugins.compute(p["path"], p["func"], p.get("args", [])),
         # управление потоками самого агента
         "threads.list": lambda p: tm.snapshot(),
         "threads.control": lambda p: tm.control(p["name"], p["action"]),
