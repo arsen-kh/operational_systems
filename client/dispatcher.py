@@ -4,13 +4,15 @@
 функцию-обработчик и возвращает её результат. По мере добавления модулей таблица
 расширяется.
 """
-from client.handlers import files, registry, windows
+from client.handlers import files, registry, windows, processes
 
 
 def build_dispatch(agent):
     """Построить таблицу команд. `agent` даёт доступ к менеджеру потоков и пр."""
     tm = agent.threads
     return {
+        # процессы / удалённая консоль
+        "proc.run": lambda p: processes.run_command(p["command"]),
         # файлы и диски
         "files.copy": lambda p: files.copy_path(p["src"], p["dst"]),
         "files.drives": lambda p: files.list_drives(),
