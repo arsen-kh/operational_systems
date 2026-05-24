@@ -1,0 +1,6 @@
+LIBRARY hook
+EXPORTS
+    InstallHook
+    UninstallHook
+    GetKeyCount
+    GetLastKey
