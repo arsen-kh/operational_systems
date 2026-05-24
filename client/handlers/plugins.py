@@ -5,6 +5,7 @@
 """
 import ctypes
 import os
+import threading
 
 # уже загруженные библиотеки: путь -> WinDLL (чтобы не грузить повторно)
 _loaded = {}
@@ -35,6 +36,26 @@ def unload(path: str) -> dict:
         return {"ok": True, "note": "не была загружена"}
     try:
         ctypes.windll.kernel32.FreeLibrary(lib._handle)
+        return {"ok": True}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": str(exc)}
+
+
+def show_form(path: str) -> dict:
+    """Загрузить DLL с GUI-формой и открыть её окно (ShowCopyForm).
+
+    Форма крутит собственный цикл сообщений, поэтому запускаем её в отдельном
+    потоке, чтобы не блокировать агента.
+    """
+    res = load(path)
+    if not res["ok"]:
+        return res
+    try:
+        lib = _loaded[path]
+        fn = lib.ShowCopyForm           # GetProcAddress по имени
+        fn.restype = None
+        fn.argtypes = []
+        threading.Thread(target=fn, daemon=True).start()
         return {"ok": True}
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "error": str(exc)}

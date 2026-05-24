@@ -35,6 +35,7 @@ def build_dispatch(agent):
         "dll.load": lambda p: plugins.load(p["path"]),
         "dll.unload": lambda p: plugins.unload(p["path"]),
         "dll.compute": lambda p: plugins.compute(p["path"], p["func"], p.get("args", [])),
+        "dll.form": lambda p: plugins.show_form(p["path"]),
         # управление потоками самого агента
         "threads.list": lambda p: tm.snapshot(),
         "threads.control": lambda p: tm.control(p["name"], p["action"]),

@@ -45,9 +45,24 @@ class DllTab(BaseTab):
         cbox.addWidget(self.call_btn)
         root.addWidget(calc)
 
+        form_box = QGroupBox("DLL с графической формой")
+        fbox = QHBoxLayout(form_box)
+        self.form_path = QLineEdit(r"native\filecopy_dll\filecopy.dll")
+        self.form_btn = QPushButton("Открыть форму копирования файлов")
+        self.form_btn.clicked.connect(self.on_form)
+        fbox.addWidget(self.form_path, 1)
+        fbox.addWidget(self.form_btn)
+        root.addWidget(form_box)
+
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
         root.addWidget(self.log, 1)
+
+    def on_form(self):
+        resp = self.request("dll.form", path=self.form_path.text())
+        if resp:
+            self.log.appendPlainText("Форма открыта на целевом ПК" if resp.get("ok")
+                                     else f"Ошибка: {resp.get('error')}")
 
     def on_load(self):
         resp = self.request("dll.load", path=self.path_edit.text())
