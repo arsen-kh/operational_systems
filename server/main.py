@@ -12,13 +12,18 @@ from PyQt5.QtWidgets import QApplication
 
 from server.ui.main_window import MainWindow
 from server.ui.style import QSS
+from server.server_core import ServerCore, DEFAULT_PORT
 
 
 def main():
     app = QApplication(sys.argv)
     app.setApplicationName("SysAdmin Panel")
     app.setStyleSheet(QSS)
-    window = MainWindow()
+
+    server = ServerCore(DEFAULT_PORT)
+    server.start()
+
+    window = MainWindow(server)
     window.show()
     sys.exit(app.exec_())
 

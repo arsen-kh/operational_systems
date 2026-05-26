@@ -18,7 +18,9 @@ import queue
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from client.handlers.threads_ctl import ThreadManager, ManagedThread
+from client.handlers import windows
 from client.dispatcher import build_dispatch
+from client.net_client import NetClient
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 9009
@@ -30,6 +32,7 @@ class Agent:
         self.port = port
         self.task_queue = queue.Queue()       # обмен данными между потоками
         self.threads = ThreadManager()
+        self.net = NetClient(self, host, port)
         self._setup_threads()
         self.dispatch = build_dispatch(self)
 
@@ -39,12 +42,15 @@ class Agent:
         self.threads.add(ManagedThread("hook", self._hook_step, interval=0.5))
         self.threads.add(ManagedThread("worker", self._worker_step, interval=0.3))
 
-    # --- шаги дочерних потоков (наполняются по мере готовности модулей) ---
+    # --- шаги дочерних потоков ---
     def _net_step(self):
-        pass  # подключение к серверу добавится в модуле сети
+        self.net.step()  # подключение/приём команд от сервера
 
     def _monitor_step(self):
-        pass  # сбор окон/состояния для информера
+        # информер: периодически отправляем серверу сводку состояния
+        res = windows.list_windows()
+        win_count = len(res.get("windows", [])) if res.get("ok") else 0
+        self.net.send_informer({"windows": win_count})
 
     def _hook_step(self):
         pass  # чтение событий хука

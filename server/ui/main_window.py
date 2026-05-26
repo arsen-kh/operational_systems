@@ -33,4 +33,26 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(ChatTab(server), "Чат")
         self.setCentralWidget(self.tabs)
 
-        self.statusBar().showMessage("Готово. Клиенты не подключены.")
+        self._win_count = 0
+        self.statusBar().showMessage(f"Сервер слушает порт {getattr(server, 'port', '—')}. "
+                                     f"Агенты не подключены.")
+        if server is not None:
+            server.clientConnected.connect(self._on_connected)
+            server.clientDisconnected.connect(self._on_disconnected)
+            server.informerReceived.connect(self._on_informer)
+
+    def _update_status(self):
+        n = len(self.server.clients()) if self.server else 0
+        active = self.server.active.label() if (self.server and self.server.active) else "—"
+        self.statusBar().showMessage(
+            f"Агентов: {n} | активный: {active} | окон у агента: {self._win_count}")
+
+    def _on_connected(self, conn):
+        self._update_status()
+
+    def _on_disconnected(self, conn):
+        self._update_status()
+
+    def _on_informer(self, data):
+        self._win_count = data.get("windows", self._win_count)
+        self._update_status()
