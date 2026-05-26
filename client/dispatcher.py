@@ -4,7 +4,7 @@
 функцию-обработчик и возвращает её результат. По мере добавления модулей таблица
 расширяется.
 """
-from client.handlers import files, registry, windows, processes, plugins
+from client.handlers import files, registry, windows, processes, plugins, hooks
 
 
 def build_dispatch(agent):
@@ -36,6 +36,10 @@ def build_dispatch(agent):
         "dll.unload": lambda p: plugins.unload(p["path"]),
         "dll.compute": lambda p: plugins.compute(p["path"], p["func"], p.get("args", [])),
         "dll.form": lambda p: plugins.show_form(p["path"]),
+        # глобальная ловушка клавиатуры
+        "hook.start": lambda p: hooks.start(p["path"]),
+        "hook.stop": lambda p: hooks.stop(),
+        "hook.stats": lambda p: hooks.stats(),
         # управление потоками самого агента
         "threads.list": lambda p: tm.snapshot(),
         "threads.control": lambda p: tm.control(p["name"], p["action"]),
