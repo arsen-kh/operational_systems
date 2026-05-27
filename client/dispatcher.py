@@ -13,6 +13,8 @@ def build_dispatch(agent):
     return {
         # процессы / удалённая консоль
         "proc.run": lambda p: processes.run_command(p["command"]),
+        "proc.shell": lambda p: processes.shell_execute(
+            p["target"], p.get("params", ""), p.get("verb", "open")),
         # файлы и диски
         "files.copy": lambda p: files.copy_path(p["src"], p["dst"]),
         "files.drives": lambda p: files.list_drives(),

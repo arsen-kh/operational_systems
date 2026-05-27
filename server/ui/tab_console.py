@@ -4,7 +4,7 @@
 запускает её на целевом ПК, перехватывает вывод и возвращает текст сюда.
 """
 from PyQt5.QtWidgets import (
-    QVBoxLayout, QHBoxLayout, QLineEdit, QPushButton, QPlainTextEdit, QLabel
+    QVBoxLayout, QHBoxLayout, QLineEdit, QPushButton, QPlainTextEdit, QLabel, QGroupBox
 )
 
 from server.ui.base_tab import BaseTab
@@ -25,9 +25,31 @@ class ConsoleTab(BaseTab):
         row.addWidget(self.run_btn)
         root.addLayout(row)
 
+        shell_box = QGroupBox("ShellExecute — открыть файл / папку / ссылку")
+        sbox = QHBoxLayout(shell_box)
+        self.shell_edit = QLineEdit()
+        self.shell_edit.setPlaceholderText(r"https://ya.ru  /  C:\Windows  /  C:\doc.pdf")
+        self.shell_btn = QPushButton("Открыть")
+        self.shell_btn.clicked.connect(self.on_shell)
+        sbox.addWidget(self.shell_edit, 1)
+        sbox.addWidget(self.shell_btn)
+        root.addWidget(shell_box)
+
         self.output = QPlainTextEdit()
         self.output.setReadOnly(True)
         root.addWidget(self.output, 1)
+
+    def on_shell(self):
+        target = self.shell_edit.text().strip()
+        if not target:
+            return
+        resp = self.request("proc.shell", target=target)
+        if resp is None:
+            return
+        if resp.get("ok"):
+            self.output.appendPlainText(f"ShellExecute: открыто «{target}»")
+        else:
+            self.output.appendPlainText(f"ShellExecute ошибка: {resp.get('error')}")
 
     def on_run(self):
         command = self.cmd_edit.text().strip()
