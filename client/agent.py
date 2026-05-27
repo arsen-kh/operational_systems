@@ -14,6 +14,7 @@ import sys
 import os
 import time
 import queue
+import threading
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -78,9 +79,21 @@ class Agent:
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc)}
 
+    def _chat_input_loop(self):
+        """Чтение сообщений пользователя из консоли и отправка их администратору."""
+        while True:
+            try:
+                text = input()
+            except (EOFError, KeyboardInterrupt):
+                return
+            if text.strip():
+                self.net.send_chat(text)
+
     def run(self):
         self.threads.start_all()
+        threading.Thread(target=self._chat_input_loop, daemon=True).start()
         print(f"[agent] запущен, дочерних потоков: 4; сервер {self.host}:{self.port}")
+        print("[agent] введите текст и Enter, чтобы написать администратору в чат")
         try:
             while True:
                 time.sleep(1)
