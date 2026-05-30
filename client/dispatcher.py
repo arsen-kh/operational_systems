@@ -15,6 +15,8 @@ def build_dispatch(agent):
         "proc.run": lambda p: processes.run_command(p["command"]),
         "proc.shell": lambda p: processes.shell_execute(
             p["target"], p.get("params", ""), p.get("verb", "open")),
+        "proc.list": lambda p: processes.list_processes(),
+        "proc.kill": lambda p: processes.kill_process(int(p["pid"])),
         # файлы и диски
         "files.copy": lambda p: files.copy_path(p["src"], p["dst"]),
         "files.drives": lambda p: files.list_drives(),

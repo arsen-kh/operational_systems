@@ -9,3 +9,12 @@ __pycache__/
 .venv/
 venv/
 *.log
+
+# Build artifacts
+*.exe
+*.spec
+build/
+dist/
+
+# Utility scripts
+redate_commits.py
